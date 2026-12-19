@@ -1,4 +1,4 @@
-package com.example.voskdemo;
+package org.vosk.demo;
 
 import android.Manifest;
 import android.os.Bundle;
