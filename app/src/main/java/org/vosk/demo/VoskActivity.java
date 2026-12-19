@@ -1,193 +1,262 @@
-package org.vosk.demo;
+package com.example.voskdemo
 
-import android.Manifest;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.Bundle;
-import android.os.Environment;
-import android.speech.tts.TextToSpeech;
-import android.widget.Button;
-import android.widget.TextView;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
-import org.vosk.LibVosk;
-import org.vosk.LogLevel;
-import org.vosk.Model;
-import org.vosk.Recognizer;
-import org.vosk.android.RecognitionListener;
-import org.vosk.android.SpeechService;
-import java.io.*;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.*
+import org.vosk.LibVosk
+import org.vosk.LogLevel
+import org.vosk.Model
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
+import java.io.*
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.*
+import java.util.zip.ZipInputStream
 
-public class VoskActivity extends AppCompatActivity implements RecognitionListener {
-    static { LibVosk.setLogLevel(LogLevel.INFO); }
-    private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip";
-    private Model model;
-    private SpeechService speechService;
-    private TextToSpeech tts;
-    private TextView itemView, resultView;
-    private Button startBtn, downloadBtn, restoreBtn;
-    private String[] items = {"بقلاوة", "بسبوسه", "رايغلو ابيض", "كرواسون", "غريبات"};
-    private int currentIndex = 0;
-    private HashMap<String,Integer> results = new HashMap<>();
-    private String grammar = "[\"صفر\", \"واحد\", \"اثنين\", \"ثلاثة\", \"اربعة\", \"خمسة\", \"ستة\", \"سبعة\", \"ثمانية\", \"تسعة\", \"عشرة\", \"عشرين\", \"ثلاثين\", \"اربعين\", \"خمسين\", \"ستين\", \"سبعين\", \"ثمانين\", \"تسعين\", \"مئة\"]";
-    private File getModelDir() {
-        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "model-ar");
-    }
-    @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
-        setContentView(R.layout.main);
-        itemView = findViewById(R.id.item_text);
-        resultView = findViewById(R.id.result_text);
-        startBtn = findViewById(R.id.start_btn);
-        downloadBtn = findViewById(R.id.download_btn);
-        restoreBtn = findViewById(R.id.restore_btn);
-        startBtn.setEnabled(false);
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
-        }
-        tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("ar")); });
-        File modelDir = getModelDir();
-        if (modelDir.exists() && new File(modelDir, "am").exists()) {
-            resultView.setText("المودل جاهز - بلا نت");
-            try { model = new Model(modelDir.getAbsolutePath()); } catch (Exception e) { resultView.setText("خطأ مودل: " + e.getMessage()); }
-            startBtn.setEnabled(true);
-            downloadBtn.setEnabled(false);
-            restoreBtn.setEnabled(false);
-        } else {
-            resultView.setText("المودل مو موجود - اختر تحميل او استعادة");
-        }
-        startBtn.setOnClickListener(v -> { currentIndex = 0; results.clear(); askCurrent(); });
-        downloadBtn.setOnClickListener(v -> {
-            resultView.setText("جاري تحميل المودل من النت... خليك على الواي فاي");
-            new Thread(this::downloadAndUnzip).start();
-        });
-        restoreBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.setType("application/zip");
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            startActivityForResult(intent, 1001);
-        });
-    }
-    @Override protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 1001 && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            Uri uri = data.getData();
-            resultView.setText("جاري فك الضغط من الملفات...");
-            new Thread(() -> {
-                try {
-                    InputStream in = getContentResolver().openInputStream(uri);
-                    unzipStream(in);
-                    runOnUiThread(() -> {
-                        resultView.setText("تمت الاستعادة - الان بلا نت للابد");
-                        try { model = new Model(getModelDir().getAbsolutePath()); } catch (Exception e) { resultView.setText("خطأ مودل: " + e.getMessage()); }
-                        startBtn.setEnabled(true);
-                    });
-                } catch (Exception e) {
-                    runOnUiThread(() -> resultView.setText("خطأ في الاستعادة: " + e.getMessage()));
-                }
-            }).start();
-        }
-    }
-    private void unzipStream(InputStream in) throws Exception {
-        File modelDir = getModelDir();
-        ZipInputStream zis = new ZipInputStream(in);
-        ZipEntry entry; byte[] buf = new byte[8192]; int len;
-        while ((entry = zis.getNextEntry()) != null) {
-            String name = entry.getName().replaceFirst("vosk-model-ar-mgb2-0.4/", "");
-            if (name.isEmpty()) continue;
-            File f = new File(modelDir, name);
-            if (entry.isDirectory()) { f.mkdirs(); continue; }
-            f.getParentFile().mkdirs();
-            FileOutputStream fos = new FileOutputStream(f);
-            while ((len = zis.read(buf)) > 0) fos.write(buf, 0, len);
-            fos.close();
-        }
-        zis.close();
-    }
-    private void downloadAndUnzip() {
-        try {
-            File zipFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "model.zip");
-            HttpURLConnection conn = (HttpURLConnection) new URL(MODEL_URL).openConnection();
-            conn.connect();
-            int total = conn.getContentLength();
-            InputStream in = conn.getInputStream();
-            FileOutputStream out = new FileOutputStream(zipFile);
-            byte[] buf = new byte[8192]; int len; long downloaded = 0;
-            while ((len = in.read(buf)) > 0) {
-                out.write(buf, 0, len); downloaded += len;
-                int p = total > 0 ? (int)(downloaded * 100 / total) : 0;
-                runOnUiThread(() -> resultView.setText("تحميل المودل... " + p + "%"));
+class MainActivity : AppCompatActivity(), RecognitionListener {
+
+    private var tts: TextToSpeech? = null
+    private var model: Model? = null
+    private var speechService: SpeechService? = null
+    private var recognizer: Recognizer? = null
+
+    private lateinit var statusText: TextView
+    private lateinit var resultText: TextView
+    private lateinit var btnStart: Button
+    private lateinit var btnDownload: Button
+
+    private val items = listOf("بقلاوة", "بسبوسه", "كنافة", "قطايف", "معمول")
+    private var currentIndex = 0
+    private val results = mutableMapOf<String, String>()
+    private var isListening = false
+    private var waitingForNumber = false
+
+    private val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip"
+    private val scope = CoroutineScope(Dispatchers.Main + Job())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        statusText = findViewById(R.id.statusText)
+        resultText = findViewById(R.id.resultText)
+        btnStart = findViewById(R.id.btnStart)
+        btnDownload = findViewById(R.id.btnDownload)
+
+        // مهم: لا نشغل المودل هنا أبداً، عشان ما ينهار التطبيق
+        LibVosk.setLogLevel(LogLevel.INFO)
+
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale("ar")
             }
-            out.close(); in.close();
-            runOnUiThread(() -> resultView.setText("جاري فك الضغط..."));
-            unzipStream(new FileInputStream(zipFile));
-            // نحتفظ بنسخة من الـ zip عشان الاستعادة بعدين، ما نحذفه
-            runOnUiThread(() -> {
-                resultView.setText("تم التحميل - الان بلا نت للابد");
-                try { model = new Model(getModelDir().getAbsolutePath()); } catch (Exception e) { resultView.setText("خطأ مودل: " + e.getMessage()); }
-                startBtn.setEnabled(true);
-            });
-        } catch (Exception e) {
-            runOnUiThread(() -> resultView.setText("خطأ في التحميل: " + e.getMessage()));
+        }
+
+        // إذا المودل موجود وجاهز، نجهزه بهدوء بدون انهيار
+        try {
+            val modelDir = File(filesDir, "model")
+            if (File(modelDir, "am/final.mdl").exists()) {
+                statusText.text = "المودل موجود، جاهز للبدء"
+            } else {
+                statusText.text = "حمل المودل أولاً من النت"
+            }
+        } catch (e: Exception) {
+            statusText.text = "حمل المودل أولاً من النت"
+        }
+
+        btnDownload.setOnClickListener {
+            downloadModel()
+        }
+
+        btnStart.setOnClickListener {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+                return@setOnClickListener
+            }
+            startInventory()
         }
     }
-    private void askCurrent() {
-        itemView.setText(items[currentIndex]);
-        speak(items[currentIndex]);
-        new android.os.Handler().postDelayed(this::startListening, 1200);
+
+    private fun downloadModel() {
+        statusText.text = "جاري تحميل المودل... لا تقفل التطبيق"
+        btnDownload.isEnabled = false
+
+        scope.launch(Dispatchers.IO) {
+            try {
+                val modelDir = File(filesDir, "model")
+                val zipFile = File(filesDir, "model.zip")
+
+                // امسح القديم الناقص
+                if (zipFile.exists()) zipFile.delete()
+                if (modelDir.exists()) modelDir.deleteRecursively()
+
+                val url = URL(MODEL_URL)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.connect()
+                val total = conn.contentLength
+                val input = conn.inputStream
+                val output = FileOutputStream(zipFile)
+                val buffer = ByteArray(8192)
+                var downloaded = 0
+                var read: Int
+                while (input.read(buffer).also { read = it } != -1) {
+                    output.write(buffer, 0, read)
+                    downloaded += read
+                    val percent = if (total > 0) (downloaded * 100 / total) else 0
+                    withContext(Dispatchers.Main) {
+                        statusText.text = "تحميل المودل: $percent% - $downloaded / $total"
+                    }
+                }
+                output.close()
+                input.close()
+
+                withContext(Dispatchers.Main) { statusText.text = "فك الضغط... انتظر" }
+
+                // فك الضغط
+                val zipInput = ZipInputStream(FileInputStream(zipFile))
+                var entry = zipInput.nextEntry
+                while (entry != null) {
+                    val name = entry.name
+                    // نتخطى المجلد الرئيسي الأول
+                    val cleanName = name.substringAfter("/", "")
+                    if (cleanName.isNotEmpty()) {
+                        val outFile = File(modelDir, cleanName)
+                        if (entry.isDirectory) {
+                            outFile.mkdirs()
+                        } else {
+                            outFile.parentFile?.mkdirs()
+                            val fos = FileOutputStream(outFile)
+                            fos.write(zipInput.readBytes())
+                            fos.close()
+                        }
+                    }
+                    zipInput.closeEntry()
+                    entry = zipInput.nextEntry
+                }
+                zipInput.close()
+                zipFile.delete()
+
+                withContext(Dispatchers.Main) {
+                    statusText.text = "تم التحميل - الآن بلا نت للأبد"
+                    btnDownload.isEnabled = true
+                    Toast.makeText(this@MainActivity, "تم تحميل المودل", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    statusText.text = "فشل التحميل: ${e.message} - اضغط تحميل مرة ثانية"
+                    btnDownload.isEnabled = true
+                }
+            }
+        }
     }
-    private void startListening() {
+
+    private fun startInventory() {
+        val modelDir = File(filesDir, "model")
+        if (!File(modelDir, "am/final.mdl").exists()) {
+            Toast.makeText(this, "حمل المودل أولاً", Toast.LENGTH_LONG).show()
+            statusText.text = "حمل المودل أولاً من النت"
+            return
+        }
+
         try {
-            if (speechService != null) { speechService.stop(); speechService.shutdown(); }
-            Recognizer rec = new Recognizer(model, 16000.0f, grammar);
-            speechService = new SpeechService(rec, 16000.0f);
-            speechService.startListening(this);
-        } catch (IOException e) { resultView.setText(e.getMessage()); }
+            if (model == null) {
+                model = Model(modelDir.absolutePath)
+            }
+            currentIndex = 0
+            results.clear()
+            resultText.text = ""
+            speakNextItem()
+        } catch (e: Exception) {
+            Toast.makeText(this, "المودل ناقص، حمله من جديد", Toast.LENGTH_LONG).show()
+            statusText.text = "المودل ناقص، احذفه وحمله من جديد"
+        }
     }
-    private void speak(String t) { tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, null); }
-    @Override public void onResult(String hyp) {
-        String text = hyp.replaceAll(".*\"text\"\\s*:\\s*\"", "").replaceAll("\".*", "").trim();
-        if (text.isEmpty()) return;
-        int num = wordsToNum(text);
-        if (num >= 0) {
-            results.put(items[currentIndex], num);
-            resultView.setText(items[currentIndex] + " = " + num);
-            if (speechService != null) speechService.stop();
-            speak(num + " تم");
-            new android.os.Handler().postDelayed(() -> {
-                currentIndex++;
-                if (currentIndex < items.length) askCurrent();
-                else { speak("تم حفظ المتوفر كاملا"); resultView.setText("تم! " + results.toString()); }
-            }, 1300);
-        } else { speak("ما فهمت، عيد الرقم"); startListening(); }
+
+    private fun speakNextItem() {
+        if (currentIndex >= items.size) {
+            speak("تم حفظ المتوفر كاملا")
+            statusText.text = "تم: $results"
+            return
+        }
+        val item = items[currentIndex]
+        statusText.text = "الصنف: $item"
+        speak(item)
+        // بعد ما ينطق، نبدأ السماع بعد ثانية
+        scope.launch {
+            delay(1800)
+            startListening()
+        }
     }
-    @Override public void onPartialResult(String h) {}
-    @Override public void onFinalResult(String h) { onResult(h); }
-    @Override public void onError(Exception e) { resultView.setText(e.getMessage()); }
-    @Override public void onTimeout() { startListening(); }
-    private int wordsToNum(String t) {
-        HashMap<String,Integer> m = new HashMap<>();
-        m.put("صفر",0); m.put("واحد",1); m.put("اثنين",2); m.put("ثلاثة",3); m.put("اربعة",4);
-        m.put("خمسة",5); m.put("ستة",6); m.put("سبعة",7); m.put("ثمانية",8); m.put("تسعة",9);
-        m.put("عشرة",10); m.put("عشرين",20); m.put("ثلاثين",30); m.put("اربعين",40);
-        m.put("خمسين",50); m.put("ستين",60); m.put("سبعين",70); m.put("ثمانين",80);
-        m.put("تسعين",90); m.put("مئة",100);
-        if (m.containsKey(t)) return m.get(t);
-        if (t.contains("و")) { int tot=0; for(String p: t.split("و")){ p=p.trim(); if(m.containsKey(p)) tot+=m.get(p); } if(tot>0) return tot; }
-        try { return Integer.parseInt(t.replaceAll("[^0-9]","")); } catch(Exception e){ return -1; }
+
+    private fun speak(text: String) {
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "id1")
     }
-    @Override protected void onDestroy() {
-        super.onDestroy();
-        if (speechService!=null){ speechService.stop(); speechService.shutdown(); }
-        if (tts!=null) tts.shutdown();
+
+    private fun startListening() {
+        try {
+            if (isListening) return
+            recognizer = Recognizer(model, 16000.0f)
+            speechService = SpeechService(recognizer, 16000.0f)
+            speechService?.startListening(this)
+            isListening = true
+            waitingForNumber = true
+            statusText.text = "تكلم الآن... الصنف: ${items[currentIndex]}"
+        } catch (e: Exception) {
+            Toast.makeText(this, "خطأ في السماع: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onResult(hypothesis: String?) {
+        // يتم استدعاؤه لما يسكت المستخدم
+        val text = hypothesis ?: ""
+        // نستخرج النص من JSON ببساطة
+        val numberText = text.substringAfter("\"text\" : \"").substringBefore("\"")
+        if (numberText.isNotEmpty() && waitingForNumber) {
+            waitingForNumber = false
+            stopListening()
+            val item = items[currentIndex]
+            results[item] = numberText
+            resultText.text = resultText.text.toString() + "\n$item : $numberText"
+            speak("$numberText تم")
+            scope.launch {
+                delay(1800)
+                currentIndex++
+                speakNextItem()
+            }
+        }
+    }
+
+    override fun onPartialResult(hypothesis: String?) {}
+    override fun onFinalResult(hypothesis: String?) { onResult(hypothesis) }
+    override fun onError(e: Exception?) {
+        statusText.text = "خطأ: ${e?.message}"
+        isListening = false
+    }
+    override fun onTimeout() { stopListening() }
+
+    private fun stopListening() {
+        try {
+            speechService?.stop()
+            speechService?.shutdown()
+        } catch (e: Exception) {}
+        isListening = false
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try { stopListening() } catch (e: Exception) {}
+        try { tts?.shutdown() } catch (e: Exception) {}
+        try { model?.close() } catch (e: Exception) {}
+        scope.cancel()
     }
 }
