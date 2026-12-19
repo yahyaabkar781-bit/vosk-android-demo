@@ -88,6 +88,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         if (num.equals("")) {
             tts.speak("ما سمعت، عيد العدد", TextToSpeech.QUEUE_FLUSH, null, "retry");
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                @Override public void onStart(String id) {}
-                @Override public void onError(String id) {}
-                @Override public void onDone(String id) { runOnUi
+                @Override public void onStart(String id) {}    @Override protected void onDestroy() { super.onDestroy(); if (tts != null) tts.shutdown(); if (speechService != null) speechService.stop(); }
+    @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { super.onRequestPermissionsResult(c,p,r); if(r.length>0 && r[0]==PackageManager.PERMISSION_GRANTED) initModel(); }
+}
