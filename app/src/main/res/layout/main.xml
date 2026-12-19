@@ -1,33 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="24dp">
-
+    android:padding="16dp">
     <TextView
-        android:id="@+id/textItem"
-        android:layout_width="wrap_content"
+        android:id="@+id/result_text"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="اضغط ابدأ"
-        android:textSize="32sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/textQty"
-        android:layout_width="wrap_content"
+        android:text="Say something..."
+        android:textSize="20sp" />
+    <ToggleButton
+        android:id="@+id/recognize_mic"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text=""
-        android:textSize="24sp"
-        android:layout_marginTop="20dp" />
-
-    <Button
-        android:id="@+id/btnStart"
-        android:layout_width="wrap_content"
+        android:textOn="Stop"
+        android:textOff="Start Listening" />
+    <ToggleButton
+        android:id="@+id/pause"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="ابدأ الجرد"
-        android:textSize="20sp"
-        android:layout_marginTop="30dp" />
-
+        android:textOn="Resume"
+        android:textOff="Pause" />
 </LinearLayout>
