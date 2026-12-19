@@ -1,153 +1,293 @@
 package org.vosk.demo;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
+import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.speech.tts.TextToSpeech;
 import android.widget.Button;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import org.vosk.LibVosk;
 import org.vosk.LogLevel;
 import org.vosk.Model;
 import org.vosk.Recognizer;
 import org.vosk.android.RecognitionListener;
 import org.vosk.android.SpeechService;
-import java.io.*;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.HashMap;
-import java.util.Locale;
+import org.vosk.android.StorageService;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-public class VoskActivity extends AppCompatActivity implements RecognitionListener {
-    static { LibVosk.setLogLevel(LogLevel.INFO); }
-    private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-ar-0.22.zip";
+public class VoskActivity extends Activity implements RecognitionListener {
+
+    // الرابط الصحيح الوحيد - المودل العربي ابو 304 ميجا
+    private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip";
+    private static final String MODEL_NAME = "vosk-model-ar-mgb2-0.4";
+
     private Model model;
     private SpeechService speechService;
-    private TextToSpeech tts;
-    private TextView itemView, resultView;
-    private Button startBtn;
-    private String[] items = {"بقلاوة", "بسبوسه", "رايغلو ابيض", "كرواسون", "غريبات"};
-    private int currentIndex = 0;
-    private HashMap<String,Integer> results = new HashMap<>();
-    private String grammar = "[\"صفر\", \"واحد\", \"اثنين\", \"ثلاثة\", \"اربعة\", \"خمسة\", \"ستة\", \"سبعة\", \"ثمانية\", \"تسعة\", \"عشرة\", \"عشرين\", \"ثلاثين\", \"اربعين\", \"خمسين\", \"ستين\", \"سبعين\", \"ثمانين\", \"تسعين\", \"مئة\"]";
-    private File getModelDir() {
-        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "model-ar");
-    }
-    @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
-        setContentView(R.layout.main);
-        itemView = findViewById(R.id.item_text);
-        resultView = findViewById(R.id.result_text);
-        startBtn = findViewById(R.id.start_btn);
-        startBtn.setEnabled(false);
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
-        }
-        tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("ar")); });
-        File modelDir = getModelDir();
-        if (modelDir.exists() && new File(modelDir, "am").exists()) {
-            resultView.setText("المودل جاهز - بلا نت");
-            try { model = new Model(modelDir.getAbsolutePath()); } catch (Exception e) { resultView.setText("خطأ مودل: " + e.getMessage()); }
-            startBtn.setEnabled(true);
-        } else {
-            resultView.setText("جاري تحميل المودل العربي الصغير اول مرة... خليك على الواي فاي");
-            new Thread(this::downloadAndUnzip).start();
-        }
-        startBtn.setOnClickListener(v -> { currentIndex = 0; results.clear(); askCurrent(); });
-    }
-    private void downloadAndUnzip() {
-        try {
-            File zipFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "model.zip");
-            File modelDir = getModelDir();
-            HttpURLConnection conn = (HttpURLConnection) new URL(MODEL_URL).openConnection();
-            conn.connect();
-            int total = conn.getContentLength();
-            InputStream in = conn.getInputStream();
-            FileOutputStream out = new FileOutputStream(zipFile);
-            byte[] buf = new byte[8192]; int len; long downloaded = 0;
-            while ((len = in.read(buf)) > 0) {
-                out.write(buf, 0, len); downloaded += len;
-                int p = total > 0 ? (int)(downloaded * 100 / total) : 0;
-                runOnUiThread(() -> resultView.setText("تحميل المودل... " + p + "%"));
-            }
-            out.close(); in.close();
-            runOnUiThread(() -> resultView.setText("جاري فك الضغط..."));
-            ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile));
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
-                String name = entry.getName().replaceFirst("vosk-model-small-ar-0.22/", "");
-                if (name.isEmpty()) continue;
-                File f = new File(modelDir, name);
-                if (entry.isDirectory()) { f.mkdirs(); continue; }
-                f.getParentFile().mkdirs();
-                FileOutputStream fos = new FileOutputStream(f);
-                while ((len = zis.read(buf)) > 0) fos.write(buf, 0, len);
-                fos.close();
-            }
-            zis.close(); zipFile.delete();
-            runOnUiThread(() -> {
-                resultView.setText("تم التحميل - الان بلا نت للابد");
-                try { model = new Model(modelDir.getAbsolutePath()); } catch (Exception e) { resultView.setText("خطأ مودل: " + e.getMessage()); }
-                startBtn.setEnabled(true);
+    private TextView resultView;
+    private Button btnDownload;
+    private Button btnLocal;
+    private TextView tvStatus;
+    private long downloadId = -1;
+
+    // خيار البحث المحلي - اختيار ملف zip من الجهاز
+    private final ActivityResultLauncher<String[]> pickZipLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) {
+                    tvStatus.setText("تم اختيار الملف، جاري فك الضغط...");
+                    new Thread(() -> {
+                        try {
+                            File zipFile = new File(getFilesDir(), "model.zip");
+                            copyUriToFile(uri, zipFile);
+                            unzipModel(zipFile);
+                            runOnUiThread(() -> {
+                                tvStatus.setText("تم الاستيراد المحلي بنجاح");
+                                initModel();
+                            });
+                        } catch (Exception e) {
+                            runOnUiThread(() -> tvStatus.setText("خطأ في الملف: " + e.getMessage()));
+                        }
+                    }).start();
+                }
             });
-        } catch (Exception e) {
-            runOnUiThread(() -> resultView.setText("خطأ في التحميل: " + e.getMessage()));
+
+    // لما يخلص التنزيل من DownloadManager
+    private final BroadcastReceiver onDownloadComplete = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+            if (id == downloadId) {
+                tvStatus.setText("تم التنزيل، جاري فك الضغط...");
+                new Thread(() -> {
+                    try {
+                        File zipFile = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "vosk-model-ar-mgb2-0.4.zip");
+                        File destZip = new File(getFilesDir(), "model.zip");
+                        copyFile(zipFile, destZip);
+                        unzipModel(destZip);
+                        runOnUiThread(() -> {
+                            tvStatus.setText("تم التنزيل بنجاح");
+                            initModel();
+                        });
+                    } catch (Exception e) {
+                        runOnUiThread(() -> tvStatus.setText("خطأ في فك الضغط: " + e.getMessage()));
+                    }
+                }).start();
+            }
+        }
+    };
+
+    @Override
+    public void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.main);
+
+        LibVosk.setLogLevel(LogLevel.DEBUG);
+
+        resultView = findViewById(R.id.result_text);
+        tvStatus = findViewById(R.id.tvStatus);
+        btnDownload = findViewById(R.id.btnDownload);
+        btnLocal = findViewById(R.id.btnLocal);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(onDownloadComplete, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(onDownloadComplete, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+        }
+
+        // زر 1: تنزيل بالرابط الجديد الصحيح
+        btnDownload.setOnClickListener(v -> {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(MODEL_URL));
+            request.setTitle("تحميل المودل العربي");
+            request.setDescription("318 ميجا");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "vosk-model-ar-mgb2-0.4.zip");
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(true);
+            downloadId = dm.enqueue(request);
+            tvStatus.setText("بدأ التحميل في الخلفية...");
+            Toast.makeText(this, "بدأ التحميل، بيكمل حتى لو خرجت", Toast.LENGTH_LONG).show();
+        });
+
+        // زر 2: بحث محلي
+        btnLocal.setOnClickListener(v -> {
+            pickZipLauncher.launch(new String[]{"application/zip", "*/*"});
+        });
+
+        // لو المودل موجود من قبل، شغله على طول
+        File modelDir = new File(StorageService.syncDir(this), MODEL_NAME);
+        if (modelDir.exists()) {
+            tvStatus.setText("المودل جاهز");
+            initModel();
+        } else {
+            tvStatus.setText("اختر تنزيل أو بحث محلي");
+        }
+
+        findViewById(R.id.recognize_mic).setOnClickListener(view -> recognizeMicrophone());
+        findViewById(R.id.pause).setOnClickListener(view -> pause(true));
+    }
+
+    private void initModel() {
+        StorageService.unpack(this, MODEL_NAME, "model", (model) -> {
+            this.model = model;
+            recognizeMicrophone();
+        }, (exception) -> {
+            tvStatus.setText("خطأ في فك الضغط: " + exception.getMessage());
+        });
+    }
+
+    private void copyUriToFile(Uri uri, File dest) throws IOException {
+        InputStream in = getContentResolver().openInputStream(uri);
+        FileOutputStream out = new FileOutputStream(dest);
+        byte[] b = new byte[8192];
+        int l;
+        while ((l = in.read(b)) != -1) out.write(b, 0, l);
+        in.close();
+        out.close();
+    }
+
+    private void copyFile(File src, File dest) throws IOException {
+        InputStream in = new FileInputStream(src);
+        FileOutputStream out = new FileOutputStream(dest);
+        byte[] b = new byte[8192];
+        int l;
+        while ((l = in.read(b)) != -1) out.write(b, 0, l);
+        in.close();
+        out.close();
+    }
+
+    private void unzipModel(File zipFile) throws IOException {
+        ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile));
+        ZipEntry entry;
+        while ((entry = zis.getNextEntry()) != null) {
+            File f = new File(StorageService.syncDir(this), entry.getName());
+            if (entry.isDirectory()) {
+                f.mkdirs();
+            } else {
+                File parent = f.getParentFile();
+                if (parent != null) parent.mkdirs();
+                FileOutputStream o = new FileOutputStream(f);
+                byte[] b = new byte[8192];
+                int l;
+                while ((l = zis.read(b)) != -1) o.write(b, 0, l);
+                o.close();
+            }
+            zis.closeEntry();
+        }
+        zis.close();
+        zipFile.delete();
+    }
+
+    @Override
+    public void onResult(String hypothesis) {
+        resultView.append(hypothesis + "\n");
+    }
+
+    @Override
+    public void onFinalResult(String hypothesis) {
+        resultView.append(hypothesis + "\n");
+        setUiState(STATE_DONE);
+    }
+
+    @Override
+    public void onPartialResult(String hypothesis) {
+        resultView.append(hypothesis + "\n");
+    }
+
+    @Override
+    public void onError(Exception e) {
+        setUiState(STATE_DONE);
+    }
+
+    @Override
+    public void onTimeout() {
+        setUiState(STATE_DONE);
+    }
+
+    private void setUiState(int state) {
+        switch (state) {
+            case STATE_START:
+                resultView.setText(R.string.preparing);
+                findViewById(R.id.recognize_mic).setEnabled(false);
+                findViewById(R.id.pause).setEnabled(false);
+                break;
+            case STATE_READY:
+                resultView.setText(R.string.ready);
+                ((Button) findViewById(R.id.recognize_mic)).setText(R.string.recognize_microphone);
+                findViewById(R.id.recognize_mic).setEnabled(true);
+                findViewById(R.id.pause).setEnabled(false);
+                break;
+            case STATE_DONE:
+                ((Button) findViewById(R.id.recognize_mic)).setText(R.string.recognize_microphone);
+                findViewById(R.id.recognize_mic).setEnabled(true);
+                findViewById(R.id.pause).setEnabled(false);
+                break;
+            case STATE_FILE:
+                resultView.setText(getString(R.string.starting));
+                findViewById(R.id.recognize_mic).setEnabled(false);
+                findViewById(R.id.pause).setEnabled(true);
+                break;
+            case STATE_MIC:
+                ((Button) findViewById(R.id.recognize_mic)).setText(R.string.stop_microphone);
+                findViewById(R.id.recognize_mic).setEnabled(true);
+                findViewById(R.id.pause).setEnabled(true);
+                break;
+            default:
+                throw new IllegalStateException("Unexpected value: " + state);
         }
     }
-    private void askCurrent() {
-        itemView.setText(items[currentIndex]);
-        speak(items[currentIndex]);
-        new android.os.Handler().postDelayed(this::startListening, 1200);
+
+    private void recognizeMicrophone() {
+        if (speechService != null) {
+            setUiState(STATE_DONE);
+            speechService.stop();
+            speechService = null;
+        } else {
+            setUiState(STATE_START);
+            try {
+                Recognizer rec = new Recognizer(model, 16000.0f);
+                speechService = new SpeechService(rec, 16000.0f);
+                speechService.startListening(this);
+                setUiState(STATE_MIC);
+            } catch (IOException e) {
+                setUiState(STATE_DONE);
+            }
+        }
     }
-    private void startListening() {
-        try {
-            if (speechService != null) { speechService.stop(); speechService.shutdown(); }
-            Recognizer rec = new Recognizer(model, 16000.0f, grammar);
-            speechService = new SpeechService(rec, 16000.0f);
-            speechService.startListening(this);
-        } catch (IOException e) { resultView.setText(e.getMessage()); }
+
+    private void pause(boolean checked) {
+        if (speechService != null) {
+            speechService.setPause(checked);
+        }
     }
-    private void speak(String t) { tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, null); }
-    @Override public void onResult(String hyp) {
-        String text = hyp.replaceAll(".*\"text\"\\s*:\\s*\"", "").replaceAll("\".*", "").trim();
-        if (text.isEmpty()) return;
-        int num = wordsToNum(text);
-        if (num >= 0) {
-            results.put(items[currentIndex], num);
-            resultView.setText(items[currentIndex] + " = " + num);
-            if (speechService != null) speechService.stop();
-            speak(num + " تم");
-            new android.os.Handler().postDelayed(() -> {
-                currentIndex++;
-                if (currentIndex < items.length) askCurrent();
-                else { speak("تم حفظ المتوفر كاملا"); resultView.setText("تم! " + results.toString()); }
-            }, 1300);
-        } else { speak("ما فهمت، عيد الرقم"); startListening(); }
-    }
-    @Override public void onPartialResult(String h) {}
-    @Override public void onFinalResult(String h) { onResult(h); }
-    @Override public void onError(Exception e) { resultView.setText(e.getMessage()); }
-    @Override public void onTimeout() { startListening(); }
-    private int wordsToNum(String t) {
-        HashMap<String,Integer> m = new HashMap<>();
-        m.put("صفر",0); m.put("واحد",1); m.put("اثنين",2); m.put("ثلاثة",3); m.put("اربعة",4);
-        m.put("خمسة",5); m.put("ستة",6); m.put("سبعة",7); m.put("ثمانية",8); m.put("تسعة",9);
-        m.put("عشرة",10); m.put("عشرين",20); m.put("ثلاثين",30); m.put("اربعين",40);
-        m.put("خمسين",50); m.put("ستين",60); m.put("سبعين",70); m.put("ثمانين",80);
-        m.put("تسعين",90); m.put("مئة",100);
-        if (m.containsKey(t)) return m.get(t);
-        if (t.contains("و")) { int tot=0; for(String p: t.split("و")){ p=p.trim(); if(m.containsKey(p)) tot+=m.get(p); } if(tot>0) return tot; }
-        try { return Integer.parseInt(t.replaceAll("[^0-9]","")); } catch(Exception e){ return -1; }
-    }
-    @Override protected void onDestroy() {
+
+    @Override
+    public void onDestroy() {
         super.onDestroy();
-        if (speechService!=null){ speechService.stop(); speechService.shutdown(); }
-        if (tts!=null) tts.shutdown();
+        try { unregisterReceiver(onDownloadComplete); } catch (Exception ignored) {}
+        if (speechService != null) {
+            speechService.stop();
+            speechService = null;
+        }
     }
+
+    private static final int STATE_START = 0;
+    private static final int STATE_READY = 1;
+    private static final int STATE_DONE = 2;
+    private static final int STATE_FILE = 3;
+    private static final int STATE_MIC = 4;
 }
