@@ -19,6 +19,13 @@ jobs:
       uses: gradle/actions/setup-gradle@v3
       with:
         gradle-version: 8.13
+    - name: Download Vosk Model
+      run: |
+        mkdir -p app/src/main/assets/model-en-us
+        curl -L -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+        unzip -q model.zip
+        cp -r vosk-model-small-en-us-0.15/* app/src/main/assets/model-en-us/
+        ls app/src/main/assets/model-en-us/
     - name: Build Debug APK
       run: gradle assembleDebug
     - name: Upload APK
