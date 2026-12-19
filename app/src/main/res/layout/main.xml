@@ -3,28 +3,55 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center"
-    android:padding="20dp">
+    android:padding="16dp">
 
     <TextView
-        android:id="@+id/item_text"
+        android:id="@+id/tvStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="اضغط ابدأ"
-        android:textSize="32sp" />
-
-    <TextView
-        android:id="@+id/result_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text=""
-        android:textSize="22sp"
-        android:layout_marginTop="20dp" />
+        android:text="اختر تنزيل أو بحث محلي"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
     <Button
-        android:id="@+id/start_btn"
-        android:layout_width="wrap_content"
+        android:id="@+id/btnDownload"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="ابدأ التسجيل الصوتي"
-        android:layout_marginTop="30dp" />
+        android:layout_marginTop="16dp"
+        android:text="1 - تنزيل المودل العربي (318 ميجا)" />
+
+    <Button
+        android:id="@+id/btnLocal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="2 - بحث محلي - اختيار ملف من الجهاز" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="16dp">
+
+        <TextView
+            android:id="@+id/result_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="18sp" />
+    </ScrollView>
+
+    <Button
+        android:id="@+id/recognize_mic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/recognize_microphone" />
+
+    <Button
+        android:id="@+id/pause"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/pause" />
+
 </LinearLayout>
