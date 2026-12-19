@@ -34,12 +34,12 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        btnStart = findViewById(R.id.btnStart);
-        btnDownload = findViewById(R.id.btnDownload);
-        btnRestore = findViewById(R.id.btnRestore);
-        txtStatus = findViewById(R.id.txtStatus);
-        txtResult = findViewById(R.id.txtResult);
+        setContentView(R.layout.main);
+        btnStart = findViewById(R.id.start_btn);
+        btnDownload = findViewById(R.id.download_btn);
+        btnRestore = findViewById(R.id.restore_btn);
+        txtStatus = findViewById(R.id.item_text);
+        txtResult = findViewById(R.id.result_text);
         txtStatus.setText("جاهز - حمل المودل أولا");
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
