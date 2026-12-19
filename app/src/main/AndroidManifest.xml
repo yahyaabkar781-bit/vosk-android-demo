@@ -8,9 +8,7 @@
     <application
         android:icon="@drawable/icon"
         android:label="@string/app_name"
-        android:theme="@style/Theme.VoskDemo"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules">
+        android:theme="@style/Theme.VoskDemo">
         <activity
             android:name=".VoskActivity"
             android:exported="true">
