@@ -3,6 +3,7 @@ package org.vosk.demo;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Environment;
 import android.speech.tts.TextToSpeech;
 import android.widget.Button;
 import android.widget.TextView;
@@ -25,7 +26,7 @@ import java.util.zip.ZipInputStream;
 
 public class VoskActivity extends AppCompatActivity implements RecognitionListener {
     static { LibVosk.setLogLevel(LogLevel.INFO); }
-    private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip";
+    private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-ar-0.22.zip";
     private Model model;
     private SpeechService speechService;
     private TextToSpeech tts;
@@ -35,6 +36,9 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
     private int currentIndex = 0;
     private HashMap<String,Integer> results = new HashMap<>();
     private String grammar = "[\"صفر\", \"واحد\", \"اثنين\", \"ثلاثة\", \"اربعة\", \"خمسة\", \"ستة\", \"سبعة\", \"ثمانية\", \"تسعة\", \"عشرة\", \"عشرين\", \"ثلاثين\", \"اربعين\", \"خمسين\", \"ستين\", \"سبعين\", \"ثمانين\", \"تسعين\", \"مئة\"]";
+    private File getModelDir() {
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "model-ar");
+    }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.main);
@@ -46,21 +50,21 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
         }
         tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("ar")); });
-        File modelDir = new File(getExternalFilesDir(null), "model-ar");
+        File modelDir = getModelDir();
         if (modelDir.exists() && new File(modelDir, "am").exists()) {
             resultView.setText("المودل جاهز - بلا نت");
             try { model = new Model(modelDir.getAbsolutePath()); } catch (Exception e) { resultView.setText("خطأ مودل: " + e.getMessage()); }
             startBtn.setEnabled(true);
         } else {
-            resultView.setText("جاري تحميل المودل العربي اول مرة... خليك على الواي فاي");
+            resultView.setText("جاري تحميل المودل العربي الصغير اول مرة... خليك على الواي فاي");
             new Thread(this::downloadAndUnzip).start();
         }
         startBtn.setOnClickListener(v -> { currentIndex = 0; results.clear(); askCurrent(); });
     }
     private void downloadAndUnzip() {
         try {
-            File zipFile = new File(getExternalFilesDir(null), "model.zip");
-            File modelDir = new File(getExternalFilesDir(null), "model-ar");
+            File zipFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "model.zip");
+            File modelDir = getModelDir();
             HttpURLConnection conn = (HttpURLConnection) new URL(MODEL_URL).openConnection();
             conn.connect();
             int total = conn.getContentLength();
@@ -77,7 +81,7 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
             ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile));
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                String name = entry.getName().replaceFirst("vosk-model-ar-mgb2-0.4/", "");
+                String name = entry.getName().replaceFirst("vosk-model-small-ar-0.22/", "");
                 if (name.isEmpty()) continue;
                 File f = new File(modelDir, name);
                 if (entry.isDirectory()) { f.mkdirs(); continue; }
