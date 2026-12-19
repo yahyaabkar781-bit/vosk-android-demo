@@ -3,55 +3,42 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:gravity="center"
+    android:padding="20dp">
 
     <TextView
-        android:id="@+id/tvStatus"
+        android:id="@+id/item_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="اختر تنزيل أو بحث محلي"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:text="اضغط ابدأ"
+        android:textSize="32sp" />
+
+    <TextView
+        android:id="@+id/result_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textSize="22sp"
+        android:layout_marginTop="20dp" />
 
     <Button
-        android:id="@+id/btnDownload"
-        android:layout_width="match_parent"
+        android:id="@+id/start_btn"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="1 - تنزيل المودل العربي (318 ميجا)" />
+        android:text="ابدأ التسجيل الصوتي"
+        android:layout_marginTop="30dp" />
 
     <Button
-        android:id="@+id/btnLocal"
-        android:layout_width="match_parent"
+        android:id="@+id/download_btn"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="2 - بحث محلي - اختيار ملف من الجهاز" />
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="16dp">
-
-        <TextView
-            android:id="@+id/result_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="18sp" />
-    </ScrollView>
+        android:text="تحميل المودل من النت"
+        android:layout_marginTop="15dp" />
 
     <Button
-        android:id="@+id/recognize_mic"
-        android:layout_width="match_parent"
+        android:id="@+id/restore_btn"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/recognize_microphone" />
-
-    <Button
-        android:id="@+id/pause"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="@string/pause" />
-
+        android:text="استعادة المودل من الملفات"
+        android:layout_marginTop="15dp" />
 </LinearLayout>
