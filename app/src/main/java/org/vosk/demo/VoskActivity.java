@@ -28,8 +28,7 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
     int index=0; String mode="halawiyat";
     Handler handler=new Handler(Looper.getMainLooper());
     String pendingText=""; long lastPartialTime=0;
-    // قاموس زمزم - موسع: يقبل ارقام عربية وانجليزية وكلمات وسط جملة
-    String GRAMMAR="[\"صفر\",\"واحد\",\"واحدة\",\"اثنين\",\"اثنان\",\"ثنتين\",\"ثلاثة\",\"ثلاث\",\"اربعة\",\"أربعة\",\"اربع\",\"خمسة\",\"خمس\",\"ستة\",\"ست\",\"سبعة\",\"سبع\",\"ثمانية\",\"ثمان\",\"تسعة\",\"تسع\",\"عشرة\",\"عشر\",\"احد عشر\",\"اثنا عشر\",\"ثلاثة عشر\",\"اربعة عشر\",\"خمسة عشر\",\"ستة عشر\",\"سبعة عشر\",\"ثمانية عشر\",\"تسعة عشر\",\"عشرين\",\"ثلاثين\",\"اربعين\",\"خمسين\",\"ستين\",\"سبعين\",\"ثمانين\",\"تسعين\",\"مئة\",\"مائة\",\"مئتين\",\"الف\",\"و\",\"نص\",\"ونص\",\"تخطي\",\"تالي\",\"التالي\",\"بعده\",\"مافي\",\"فاضي\",\"رجوع\",\"ارجع\",\"انهاء\",\"إنهاء\",\"كرر\",\"تم\",\"نعم\"]";
+    String GRAMMAR="[\"صفر\",\"واحد\",\"واحدة\",\"اثنين\",\"ثنين\",\"اثنان\",\"ثنتين\",\"ثلاثة\",\"ثلاث\",\"ثلاته\",\"اربعة\",\"اربع\",\"خمسة\",\"خمس\",\"ستة\",\"ست\",\"سبعة\",\"سبع\",\"ثمانية\",\"ثمان\",\"تسعة\",\"تسأه\",\"تسأ\",\"عشرة\",\"عشره\",\"اشره\",\"اشر\",\"احدعش\",\"احدعشر\",\"حدعش\",\"هدعش\",\"حدعشر\",\"اثنعش\",\"اثنعشر\",\"ثلاثطعش\",\"ثلاثتاعش\",\"ثلتعشر\",\"اربعتعش\",\"اربعتعشر\",\"خمسطعش\",\"خمستعش\",\"خمستعشر\",\"ستطعش\",\"ستعش\",\"ستعشر\",\"سبعطعش\",\"سبعتعش\",\"سبعطعشر\",\"ثمانطعش\",\"ثمانتاعش\",\"تسعطعش\",\"تسعتعش\",\"اشرين\",\"واشرين\",\"عشرين\",\"ثلاثين\",\"تلاتين\",\"اربعين\",\"خمسين\",\"ستين\",\"سبعين\",\"ثمانين\",\"تسعين\",\"مئة\",\"مائة\",\"ميه\",\"و\",\"نص\",\"ونص\",\"تخطي\",\"رجوع\",\"انهاء\",\"كرر\",\"مافي\",\"مافيش\",\"مابش\",\"فاضي\",\"خلاص\",\"تالي\"]";
     String[] halawiyat={"بقلاوة","بسبوسة 150","بسبوسة 300","رايفلو ابيض","رايفلو شوكولاته","عين الجمل","طرمبة","سويس رول ابيض","سويس رول شوكولاته","كرواسون","غريبات","كعك سمسم","لادو هندي","قلصات مشكل","كب كيك شوكولاته","كيك انجليزي صغير","كيك انجليزي وسط","معمول عادي","معمول فاخر","بسكويت قلب طبقتين","كيس شابورة","بيتي فور","دونات منوعة","جاتو صغير","جاتو مثلث تريليتشي","تورتة 3000","تورتة 4000","تورتة 5000","بيتزا","مطايب رانجيل","كيك اسفنجي صغير","كيك اسفنجي وسط","بيتي فور شوكولاته","جاتو مثلث لوتس","تورتة ميني كيك"};
     String[] ice={"سطل ايسكريم شوكولاته","سطل ايسكريم توفي","سطل ايسكريم فراولة","سطل ايسكريم كيوي","سطل ايسكريم نسكافيه","سطل ايسكريم توت","سطل ايسكريم فستق","سطل ايسكريم فانيليا","سطل ايسكريم منجا","سطل ايسكريم كراميل","سطل ايسكريم سنكرس","سطل ايسكريم كيندر بوينو","سطل ايسكريم لوتس","سطل ايسكريم اناناس","سطل ايسكريم بندق","سطل ايسكريم اوريو","سطل ايسكريم كابتشينو","سطل ايسكريم جالكسي","حليب صافي 200 ملي","حليب صافي 250 ملي","حليب صافي 330 ملي","حليب شوكولاته 200 ملي","حليب فراولة 200 ملي","عصير توت 200 ملي","عصير توت 250 ملي","عصير اناناس 200 ملي","عصير اناناس 250 ملي","شراب شعير طبيعي 330 ملي","شراب شعير طبيعي 500 ملي","حليب بالموز 200 ملي"};
 
@@ -88,14 +87,12 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
     void loadSaved(){ String s=getSharedPreferences("jard_"+mode,MODE_PRIVATE).getString("q",""); if(!s.isEmpty()){ String[] p=s.split(","); for(int i=0;i<p.length && i<quantities.size();i++) quantities.set(i,p[i]); } }
     void save(){ StringBuilder sb=new StringBuilder(); for(String q:quantities) sb.append(q).append(","); getSharedPreferences("jard_"+mode,MODE_PRIVATE).edit().putString("q",sb.toString()).apply(); }
 
-    // === منطق زمزم: اوقف المايك قبل النطق، وبعد النطق شغل المايك ===
     void beginCurrentItemStep(){
         if(!voiceRunning || advanceLock) return;
-        destroyRecognizer(); // زي زمزم destroyRecognizer قبل النطق
+        destroyRecognizer();
         String item=items.get(index);
         itemText.setText(item+"  ("+(index+1)+"/"+items.size()+")");
         resultText.setText("ينطق: "+item);
-        // نطق اسم الصنف، وبعد ما يخلص يبدأ يسمع
         speak(item,"ITEM");
         setListenerFor("ITEM", () -> { if(voiceRunning && !advanceLock) startListeningSession(); });
     }
@@ -115,7 +112,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
     }
     void speak(String t,String id){ if(tts!=null){ try{ tts.stop(); }catch(Exception e){} tts.speak(t,TextToSpeech.QUEUE_FLUSH,null,id); } }
 
-    // === منطق زمزم: جلسة استماع واحدة، ترجع تشتغل بعد 220 ملي ثانية لو وقفت ===
     void startListeningSession(){
         if(!voiceRunning || advanceLock) return;
         destroyRecognizer();
@@ -135,7 +131,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         listening=false;
     }
     void restartListeningDelayed(){
-        // زي زمزم: onend يعيد التشغيل بعد 220 ملي ثانية
         handler.postDelayed(()->{ if(voiceRunning && !advanceLock && !itemHandled) startListeningSession(); }, 220);
     }
     void stopAutoVoice(){
@@ -144,32 +139,62 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         resultText.setText("تم إيقاف التسجيل الصوتي.");
     }
 
-    // === منطق زمزم parseNumbersOnly: يستخرج الرقم من وسط الكلام، ويصفي الضوضاء ===
     String parseNumbersOnly(String text){
         if(text==null || text.isEmpty()) return null;
         String s=text.trim().replace("٠","0").replace("١","1").replace("٢","2").replace("٣","3").replace("٤","4").replace("٥","5").replace("٦","6").replace("٧","7").replace("٨","8").replace("٩","9");
-        String norm=s.replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه");
-        if(Pattern.compile("(^|\\s)(صفر|زيرو)(\\s|$)").matcher(norm).find()) return "0";
-        if(Pattern.compile("(^|\\s)(مافي|ما في|فارغ|فاضي|تخطي|تالي|التالي|بعده|ما نطلب)(\\s|$)").matcher(norm).find()) return "SKIP";
-        if(Pattern.compile("(^|\\s)(رجوع|ارجع|اللي قبله)(\\s|$)").matcher(norm).find()) return "BACK";
-        if(Pattern.compile("(^|\\s)(كرر|عيد|اعد)(\\s|$)").matcher(norm).find()) return "REPEAT";
-        if(Pattern.compile("(^|\\s)(انهاء|انتهاء|خلاص|تم الجرد)(\\s|$)").matcher(norm).find()) return "END";
-        // ارقام مكتوبة بالارقام وسط الجملة: "عندي خمسة وعشرين" -> ياخذ اخر رقم
-        Matcher m=Pattern.compile("\\d+").matcher(s);
-        String last=null; while(m.find()) last=m.group();
-        if(last!=null){ try{ int n=Integer.parseInt(last); if(n>=0 && n<=9999) return String.valueOf(n); }catch(Exception e){} }
-        // كلمات: واحد ونص، اثنين ونص، خمسة وعشرين، مئة
-        if(norm.contains("واحد ونص")) return "1.5"; if(norm.contains("اثنين ونص")) return "2.5"; if(norm.contains("ثلاثه ونص")) return "3.5"; if(norm.contains("اربعه ونص")) return "4.5"; if(norm.contains("خمسه ونص")) return "5.5";
-        Map<String,Integer> ones=new HashMap<>(); ones.put("واحد",1); ones.put("واحده",1); ones.put("اثنين",2); ones.put("اثنان",2); ones.put("ثنتين",2); ones.put("ثلاثه",3); ones.put("ثلاث",3); ones.put("اربعه",4); ones.put("اربع",4); ones.put("خمسه",5); ones.put("خمس",5); ones.put("سته",6); ones.put("ست",6); ones.put("سبعه",7); ones.put("سبع",7); ones.put("ثمانيه",8); ones.put("ثمان",8); ones.put("تسعه",9); ones.put("تسع",9); ones.put("عشره",10); ones.put("عشر",10);
-        Map<String,Integer> tens=new HashMap<>(); tens.put("عشرين",20); tens.put("ثلاثين",30); tens.put("اربعين",40); tens.put("خمسين",50); tens.put("ستين",60); tens.put("سبعين",70); tens.put("ثمانين",80); tens.put("تسعين",90); tens.put("ميه",100); tens.put("مئه",100); tens.put("مائه",100); tens.put("مئتين",200); tens.put("الف",1000);
-        // "خمسة وعشرين" = 25
-        if(norm.contains("و")){ String[] p=norm.split("و"); int total=0; boolean ok=false; for(String part:p){ part=part.trim(); if(ones.containsKey(part)){total+=ones.get(part); ok=true;} else if(tens.containsKey(part)){total+=tens.get(part); ok=true;} } if(ok && total>0) return String.valueOf(total); }
-        for(Map.Entry<String,Integer> e: ones.entrySet()) if(Pattern.compile("(^|\\s)"+e.getKey()+"(\\s|$)").matcher(norm).find()) return String.valueOf(e.getValue());
-        for(Map.Entry<String,Integer> e: tens.entrySet()) if(Pattern.compile("(^|\\s)"+e.getKey()+"(\\s|$)").matcher(norm).find()) return String.valueOf(e.getValue());
+        String norm=s.replace("أ","ا").replace("إ","ا").replace("آ","ا").replace("ة","ه").replace("ؤ","و").replace("ئ","ي").replace("ق","غ");
+        if(norm.contains("مافي")||norm.contains("مافيش")||norm.contains("مابش")||norm.contains("فاضي")||norm.contains("تخطي")||norm.contains("تالي")||norm.contains("بعده")) return "SKIP";
+        if(norm.contains("رجوع")||norm.contains("ارجع")||norm.contains("اللي قبله")) return "BACK";
+        if(norm.contains("كرر")||norm.contains("عيد")||norm.contains("اعد")) return "REPEAT";
+        if(norm.contains("انهاء")||norm.contains("خلاص")||norm.contains("كملنا")) return "END";
+        Matcher m=Pattern.compile("\\d+").matcher(s); String last=null; while(m.find()) last=m.group();
+        if(last!=null){ try{ int n=Integer.parseInt(last); if(n>=0 && n<=100) return String.valueOf(n); }catch(Exception e){} }
+        if(norm.contains("صفر")||norm.contains("زيرو")) return "0";
+        if(norm.contains("واحد")||norm.contains("واحده")) return "1";
+        if(norm.contains("اثنين")||norm.contains("ثنين")||norm.contains("ثنتين")||norm.contains("اثنان")) return "2";
+        if(norm.contains("ثلاثه")||norm.contains("ثلاث")||norm.contains("ثلاته")) return "3";
+        if(norm.contains("اربعه")||norm.contains("اربع")) return "4";
+        if(norm.contains("خمسه")||norm.contains("خمس")) return "5";
+        if(norm.contains("سته")||norm.contains("ست")) return "6";
+        if(norm.contains("سبعه")||norm.contains("سبع")) return "7";
+        if(norm.contains("ثمانيه")||norm.contains("ثمان")) return "8";
+        if(norm.contains("تسأه")||norm.contains("تسأ")||norm.contains("تسعه")||norm.contains("تسع")) return "9";
+        if(norm.contains("اشره")||norm.contains("اشر")||norm.contains("عشره")||norm.contains("عشر")) return "10";
+        if(norm.contains("احدعش")||norm.contains("احدعشر")||norm.contains("حدعش")||norm.contains("هدعش")||norm.contains("حدعشر")||norm.contains("احد عشر")) return "11";
+        if(norm.contains("اثنعش")||norm.contains("اثنعشر")||norm.contains("اثناعشر")||norm.contains("اثنا عشر")) return "12";
+        if(norm.contains("ثلاثطعش")||norm.contains("ثلاثتاعش")||norm.contains("ثلتعشر")||norm.contains("ثلاثة عشر")) return "13";
+        if(norm.contains("اربعتعش")||norm.contains("اربعتعشر")||norm.contains("اربعتاعش")||norm.contains("اربعة عشر")) return "14";
+        if(norm.contains("خمسطعش")||norm.contains("خمستعش")||norm.contains("خمستعشر")||norm.contains("خمسة عشر")) return "15";
+        if(norm.contains("ستطعش")||norm.contains("ستعش")||norm.contains("ستعشر")||norm.contains("ستة عشر")) return "16";
+        if(norm.contains("سبعطعش")||norm.contains("سبعتعش")||norm.contains("سبعطعشر")||norm.contains("سبعة عشر")) return "17";
+        if(norm.contains("ثمانطعش")||norm.contains("ثمانتاعش")||norm.contains("ثمانية عشر")) return "18";
+        if(norm.contains("تسعطعش")||norm.contains("تسعتعش")||norm.contains("تسعة عشر")) return "19";
+        if(norm.contains("واحد ونص")) return "1.5"; if(norm.contains("اثنين ونص")||norm.contains("ثنين ونص")) return "2.5"; if(norm.contains("ثلاثه ونص")) return "3.5"; if(norm.contains("خمسه ونص")) return "5.5";
+        int tensVal=-1;
+        if(norm.contains("اشرين")||norm.contains("واشرين")||norm.contains("عشرين")) tensVal=20;
+        else if(norm.contains("ثلاثين")||norm.contains("ثلاتين")||norm.contains("تلاتين")) tensVal=30;
+        else if(norm.contains("اربعين")) tensVal=40;
+        else if(norm.contains("خمسين")) tensVal=50;
+        else if(norm.contains("ستين")) tensVal=60;
+        else if(norm.contains("سبعين")) tensVal=70;
+        else if(norm.contains("ثمانين")) tensVal=80;
+        else if(norm.contains("تسعين")) tensVal=90;
+        else if(norm.contains("ميه")||norm.contains("مئه")||norm.contains("مائه")||norm.contains("مئة")) return "100";
+        if(tensVal!=-1){
+            if(norm.contains("واحد")) return String.valueOf(tensVal+1);
+            if(norm.contains("اثنين")||norm.contains("ثنين")||norm.contains("ثنتين")) return String.valueOf(tensVal+2);
+            if(norm.contains("ثلاثه")||norm.contains("ثلاث")||norm.contains("ثلاته")) return String.valueOf(tensVal+3);
+            if(norm.contains("اربعه")||norm.contains("اربع")) return String.valueOf(tensVal+4);
+            if(norm.contains("خمسه")||norm.contains("خمس")) return String.valueOf(tensVal+5);
+            if(norm.contains("سته")||norm.contains("ست")) return String.valueOf(tensVal+6);
+            if(norm.contains("سبعه")||norm.contains("سبع")) return String.valueOf(tensVal+7);
+            if(norm.contains("ثمانيه")||norm.contains("ثمان")) return String.valueOf(tensVal+8);
+            if(norm.contains("تسأه")||norm.contains("تسعه")||norm.contains("تسع")) return String.valueOf(tensVal+9);
+            return String.valueOf(tensVal);
+        }
         return null;
     }
 
-    // === منطق زمزم: يقبل النتيجة المؤقتة، وينتظر الرقم ذو الخانتين ===
     @Override public void onPartialResult(String hyp){
         try{
             String text=new JSONObject(hyp).getString("partial");
@@ -181,11 +206,9 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
             if(detected.equals("SKIP")||detected.equals("BACK")||detected.equals("REPEAT")||detected.equals("END")){
                 itemHandled=true; advanceLock=true; destroyRecognizer(); applyRecognizedValue(detected); return;
             }
-            // زي زمزم: لو رقم من خانة وحدة، انتظر شوية يمكن يكون 15 او 20
             if(detected.length()==1){
                 handler.postDelayed(()->{
                     if(itemHandled || !voiceRunning) return;
-                    // لو مرت 800 ملي وما جاء رقم ثاني، اعتمد الرقم الواحد
                     if(System.currentTimeMillis()-lastPartialTime>=700){
                         itemHandled=true; advanceLock=true; destroyRecognizer(); applyRecognizedValue(detected);
                     }
@@ -202,7 +225,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
             if(itemHandled) return;
             String detected=parseNumbersOnly(text);
             if(detected==null){
-                // ما فهم، يعيد نفس الصنف زي زمزم
                 resultText.setText("ما فهمت: "+text);
                 destroyRecognizer();
                 speak("ما فهمت العدد، قله مرة ثانية","RETRY");
@@ -229,7 +251,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         }
         quantities.set(index,detected); save();
         resultText.setText(items.get(index)+" = "+detected);
-        // تأكيد زي زمزم: ينطق الرقم ثم ينتقل
         destroyRecognizer();
         speak(detected+" تم","CONFIRM");
         setListenerFor("CONFIRM", () -> moveNextAfterSave());
@@ -262,7 +283,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
     @Override public void onFinalResult(String hyp){ onResult(hyp); }
     @Override public void onError(Exception e){ if(!voiceRunning || advanceLock) return; restartListeningDelayed(); }
     @Override public void onTimeout(){
-        // زي زمزم onend: اذا فيه رقم معلق سجله، والا اعد تشغيل المايك بعد 220 ملي
         if(!voiceRunning || advanceLock || itemHandled) return;
         String fallback=parseNumbersOnly(pendingText);
         if(fallback!=null && !fallback.equals("BACK") && !fallback.equals("REPEAT") && !fallback.equals("END")){
