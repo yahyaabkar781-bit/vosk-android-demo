@@ -49,6 +49,14 @@
         android:layout_marginTop="12dp" />
 
     <Button
+        android:id="@+id/restore_file_btn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="استعادة الموديل من الملفات"
+        android:textSize="18sp"
+        android:layout_marginTop="12dp" />
+
+    <Button
         android:id="@+id/restore_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
