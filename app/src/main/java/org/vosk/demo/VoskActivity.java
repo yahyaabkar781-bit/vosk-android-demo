@@ -67,7 +67,7 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         });
 
         downloadBtn.setOnClickListener(v -> {
-            resultText.setText("جاري التحميل... انتظر");
+            resultText.setText("جاري التحميل... 0%");
             new DownloadTask().execute("https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip");
         });
 
@@ -116,16 +116,23 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         }
     }
 
-    class DownloadTask extends AsyncTask<String, Void, Boolean> {
+    class DownloadTask extends AsyncTask<String, Integer, Boolean> {
         protected Boolean doInBackground(String... urls) {
             try {
                 File outDir = new File(getExternalFilesDir(null), "model-ar");
                 File zipFile = new File(getExternalFilesDir(null), "model.zip");
-                InputStream in = new URL(urls[0]).openStream();
+                java.net.URLConnection conn = new URL(urls[0]).openConnection();
+                int total = conn.getContentLength();
+                InputStream in = conn.getInputStream();
                 FileOutputStream out = new FileOutputStream(zipFile);
-                byte[] buf = new byte[4096]; int len;
-                while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+                byte[] buf = new byte[4096]; int len; long downloaded = 0;
+                while ((len = in.read(buf)) > 0) {
+                    out.write(buf, 0, len);
+                    downloaded += len;
+                    if (total > 0) publishProgress((int)(downloaded * 100 / total));
+                }
                 out.close(); in.close();
+                publishProgress(100);
                 ZipInputStream zin = new ZipInputStream(new FileInputStream(zipFile));
                 ZipEntry e;
                 while ((e = zin.getNextEntry()) != null) {
@@ -143,6 +150,9 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
                 zipFile.delete();
                 return true;
             } catch (Exception ex) { ex.printStackTrace(); return false; }
+        }
+        protected void onProgressUpdate(Integer... v) {
+            resultText.setText("جاري التحميل... " + v[0] + "%");
         }
         protected void onPostExecute(Boolean ok) {
             resultText.setText(ok ? "تم التحميل! اضغط ابدأ الآن" : "فشل التحميل، حاول مرة ثانية");
