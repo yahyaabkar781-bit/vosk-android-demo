@@ -1,6 +1,7 @@
 package org.vosk.demo;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.pdf.PdfDocument;
 import android.graphics.*;
@@ -19,7 +20,7 @@ import java.util.zip.ZipEntry; import java.util.zip.ZipInputStream;
 
 public class VoskActivity extends AppCompatActivity implements RecognitionListener {
     TextView itemText, resultText;
-    Button startHalawiyatBtn, startIceBtn, downloadBtn, restoreBtn;
+    Button startHalawiyatBtn, startIceBtn, downloadBtn, restoreFileBtn, restoreBtn;
     TextToSpeech tts; Model model; SpeechService speechService; boolean listening=false;
     List<String> items = new ArrayList<>();
     List<String> quantities = new ArrayList<>();
@@ -33,20 +34,54 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         super.onCreate(savedInstanceState); setContentView(R.layout.main);
         itemText=findViewById(R.id.item_text); resultText=findViewById(R.id.result_text);
         startHalawiyatBtn=findViewById(R.id.start_halawiyat_btn); startIceBtn=findViewById(R.id.start_ice_btn);
-        downloadBtn=findViewById(R.id.download_btn); restoreBtn=findViewById(R.id.restore_btn);
+        downloadBtn=findViewById(R.id.download_btn); restoreFileBtn=findViewById(R.id.restore_file_btn); restoreBtn=findViewById(R.id.restore_btn);
         if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO},1);
         tts=new TextToSpeech(this,s->{ if(s==TextToSpeech.SUCCESS){ tts.setLanguage(new Locale("ar")); }});
         itemText.setText("جرد فرع صدام"); resultText.setText("اختر: حلويات أو اسكريم");
         startHalawiyatBtn.setOnClickListener(v-> startJard("halawiyat"));
         startIceBtn.setOnClickListener(v-> startJard("ice"));
         downloadBtn.setOnClickListener(v->{ resultText.setText("جاري التحميل... 0%"); new DownloadTask().execute("https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip"); });
+        restoreFileBtn.setOnClickListener(v->{
+            Intent intent=new Intent(Intent.ACTION_GET_CONTENT);
+            intent.setType("*/*");
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(Intent.createChooser(intent,"اختر ملف الموديل من التنزيلات"),100);
+        });
         restoreBtn.setOnClickListener(v-> exportPDF());
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==100 && resultCode==RESULT_OK && data!=null){
+            resultText.setText("جاري فك الضغط من الملف... انتظر");
+            new Thread(()->{
+                try{
+                    InputStream in=getContentResolver().openInputStream(data.getData());
+                    File outDir=new File(getExternalFilesDir(null),"model-ar");
+                    ZipInputStream zin=new ZipInputStream(in);
+                    ZipEntry e; byte[] buf=new byte[4096]; int len;
+                    while((e=zin.getNextEntry())!=null){
+                        String name=e.getName();
+                        if(name.contains("/")) name=name.substring(name.indexOf("/")+1);
+                        if(name.isEmpty()) continue;
+                        File f=new File(outDir,name);
+                        if(e.isDirectory()){ f.mkdirs(); continue; }
+                        f.getParentFile().mkdirs();
+                        FileOutputStream fo=new FileOutputStream(f);
+                        while((len=zin.read(buf))>0) fo.write(buf,0,len);
+                        fo.close();
+                    }
+                    zin.close();
+                    runOnUiThread(()->{ resultText.setText("تمت الاستعادة! اضغط ابدأ الآن"); speak("تمت الاستعادة","DONE"); });
+                }catch(Exception ex){ runOnUiThread(()-> resultText.setText("فشل الاستعادة: "+ex.getMessage())); }
+            }).start();
+        }
     }
 
     void startJard(String m) {
         if (listening) { stopListening(); return; }
         File f=new File(getExternalFilesDir(null),"model-ar");
-        if(!f.exists()){Toast.makeText(this,"حمل الموديل أولاً",Toast.LENGTH_LONG).show(); return;}
+        if(!f.exists()){Toast.makeText(this,"استعد الموديل من الملفات أولاً",Toast.LENGTH_LONG).show(); return;}
         mode = m;
         items.clear(); quantities.clear();
         if (mode.equals("halawiyat")) items.addAll(Arrays.asList(halawiyat)); else items.addAll(Arrays.asList(ice));
@@ -55,19 +90,15 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         index=0;
         new InitTask().execute(f.getAbsolutePath());
     }
-
     void loadSaved(){ String s=getSharedPreferences("jard_"+mode,MODE_PRIVATE).getString("q",""); if(!s.isEmpty()){ String[] p=s.split(","); for(int i=0;i<p.length && i<quantities.size();i++) quantities.set(i,p[i]); } }
     void save(){ StringBuilder sb=new StringBuilder(); for(String q:quantities) sb.append(q).append(","); getSharedPreferences("jard_"+mode,MODE_PRIVATE).edit().putString("q",sb.toString()).apply(); }
 
-    // 1 - يقول بدء الجرد
     void speakStart(){
         String startText = mode.equals("halawiyat") ? "بدء جرد الحلويات" : "بدء جرد الاسكريم";
-        itemText.setText(startText);
-        resultText.setText(startText);
+        itemText.setText(startText); resultText.setText(startText);
         speak(startText,"START");
         setListenerFor("START", () -> speakItem());
     }
-    // 2 - ينطق اسم الصنف
     void speakItem(){
         String item=items.get(index);
         itemText.setText(item+"  ("+(index+1)+"/"+items.size()+")");
@@ -83,7 +114,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         });
     }
     void speak(String t,String id){ if(tts!=null) tts.speak(t,TextToSpeech.QUEUE_FLUSH,null,id); }
-
     void startListeningOnly(){
         try{
             Recognizer rec=new Recognizer(model,16000.0f,GRAMMAR);
@@ -113,14 +143,12 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
         try{
             String text=new JSONObject(hyp).getString("text");
             if(text.isEmpty()) return;
-            // كلمات التحكم
             if(text.contains("تخطي")){ quantities.set(index,"0"); save(); nextItem(); return; }
             if(text.contains("رجوع")){ if(index>0) index--; stopListening(); speakItem(); return; }
             if(text.contains("كرر")){ stopListening(); speakItem(); return; }
             if(text.contains("انهاء")){ stopListening(); speak("تم حفظ المتوفر كاملا","DONE"); resultText.setText("تم الجرد - اضغط تصدير PDF"); return; }
             double num=parseNumber(text);
             if(num<0){
-                // ما فهم الرقم -> يقول ما فهمت ويعيد نفس الصنف
                 resultText.setText("ما فهمت: "+text+" - قلها مرة ثانية");
                 stopListening();
                 speak("ما فهمت العدد، قله مرة ثانية","RETRY");
@@ -131,7 +159,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
             quantities.set(index,ns); save();
             resultText.setText(items.get(index)+" = "+ns);
             stopListening();
-            // يحفظ وينطق للتأكيد ثم ينتقل للي بعده بنفسه
             speak(ns+" تم","CONFIRM");
             setListenerFor("CONFIRM", () -> nextItem());
         }catch(Exception e){}
@@ -166,10 +193,6 @@ public class VoskActivity extends AppCompatActivity implements RecognitionListen
     @Override public void onPartialResult(String hyp){}
     @Override public void onFinalResult(String hyp){ onResult(hyp); }
     @Override public void onError(Exception e){ resultText.setText("خطأ: "+e.getMessage()); }
-    @Override public void onTimeout(){
-        // إذا سكت 5 ثواني -> يعيد نطق نفس الصنف
-        stopListening();
-        speakItem();
-    }
+    @Override public void onTimeout(){ stopListening(); speakItem(); }
     @Override protected void onDestroy(){ super.onDestroy(); if(speechService!=null) speechService.cancel(); if(tts!=null){tts.stop(); tts.shutdown();} }
 }
