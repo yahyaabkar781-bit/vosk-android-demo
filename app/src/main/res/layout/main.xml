@@ -1,10 +1,12 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="16dp"
-    android:gravity="center">
+    android:gravity="center"
+    android:background="#FFFFFF">
 
     <TextView
         android:id="@+id/item_text"
@@ -14,7 +16,8 @@
         android:textSize="28sp"
         android:textStyle="bold"
         android:gravity="center"
-        android:padding="16dp" />
+        android:padding="16dp"
+        android:textColor="#000000" />
 
     <TextView
         android:id="@+id/result_text"
@@ -23,7 +26,8 @@
         android:text="اختر: حلويات أو اسكريم"
         android:textSize="18sp"
         android:gravity="center"
-        android:padding="12dp" />
+        android:padding="12dp"
+        android:textColor="#333333" />
 
     <Button
         android:id="@+id/start_halawiyat_btn"
@@ -31,7 +35,7 @@
         android:layout_height="wrap_content"
         android:text="تسجيل متوفر الحلويات"
         android:textSize="20sp"
-        android:layout_marginTop="16dp" />
+        android:layout_marginTop="12dp" />
 
     <Button
         android:id="@+id/start_ice_btn"
@@ -39,14 +43,34 @@
         android:layout_height="wrap_content"
         android:text="تسجيل متوفر الاسكريم"
         android:textSize="20sp"
+        android:layout_marginTop="10dp" />
+
+    <Button
+        android:id="@+id/test_voice_btn"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:text="اختبار دقة الصوت - 30 رقم"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:backgroundTint="#673AB7"
+        android:textColor="#FFFFFF"
         android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/test_next_btn"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:text="المحاولة التالية"
+        android:textSize="18sp"
+        android:enabled="false"
+        android:layout_marginTop="8dp" />
 
     <Button
         android:id="@+id/download_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="تحميل الموديل من النت"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="10dp" />
 
     <Button
         android:id="@+id/restore_file_btn"
@@ -54,13 +78,13 @@
         android:layout_height="wrap_content"
         android:text="استعادة الموديل من الملفات"
         android:textSize="18sp"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="10dp" />
 
     <Button
         android:id="@+id/restore_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="تصدير PDF"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="10dp" />
 
 </LinearLayout>
