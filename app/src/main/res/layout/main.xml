@@ -63,6 +63,16 @@
         android:textSize="18sp"
         android:enabled="false"
         android:layout_marginTop="8dp" />
+    
+<Button
+    android:id="@+id/retry_listen_btn"
+    android:layout_width="match_parent"
+    android:layout_height="55dp"
+    android:text="إعادة الاستماع"
+    android:textSize="18sp"
+    android:enabled="false"
+    android:layout_marginTop="8dp" />
+
 
     <Button
         android:id="@+id/download_btn"
