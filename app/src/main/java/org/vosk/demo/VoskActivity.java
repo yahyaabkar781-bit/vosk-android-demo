@@ -1,4 +1,3 @@
-
 package org.vosk.demo;
 
 import android.Manifest;
@@ -107,6 +106,10 @@ public class VoskActivity extends AppCompatActivity
             "شراب شعير طبيعي 500 ملي", "حليب بالموز 200 ملي"
     };
 
+    // =====================================
+    // تشغيل التطبيق
+    // =====================================
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -117,17 +120,17 @@ public class VoskActivity extends AppCompatActivity
 
         startHalawiyatBtn = findViewById(R.id.start_halawiyat_btn);
         startIceBtn = findViewById(R.id.start_ice_btn);
+
         downloadBtn = findViewById(R.id.download_btn);
         restoreFileBtn = findViewById(R.id.restore_file_btn);
         restoreBtn = findViewById(R.id.restore_btn);
 
         testVoiceBtn = findViewById(R.id.test_voice_btn);
         testNextBtn = findViewById(R.id.test_next_btn);
-
         retryListenBtn = findViewById(R.id.retry_listen_btn);
 
-        retryListenBtn.setEnabled(false);
         testNextBtn.setEnabled(false);
+        retryListenBtn.setEnabled(false);
 
         if (ContextCompat.checkSelfPermission(
                 this, Manifest.permission.RECORD_AUDIO)
@@ -161,7 +164,8 @@ public class VoskActivity extends AppCompatActivity
         testNextBtn.setOnClickListener(
                 v -> nextTestAttempt());
 
-        retryListenBtn.setOnClickListener(v -> retryListening());
+        retryListenBtn.setOnClickListener(
+                v -> retryListening());
 
         downloadBtn.setOnClickListener(v -> {
             resultText.setText("جاري تحميل النموذج...");
@@ -222,7 +226,7 @@ public class VoskActivity extends AppCompatActivity
     }
 
     // =====================================
-    // تجهيز الكلمات
+    // استخراج الكلمات
     // =====================================
 
     Set<String> getWords(String text) {
@@ -239,7 +243,7 @@ public class VoskActivity extends AppCompatActivity
 
             words.add(word);
 
-            // بعض اللهجات تصل الواو بالكلمة التالية
+            // مثل: وعشرين تصبح وعشرين وعشرين بدون الواو
             if (word.startsWith("و") && word.length() > 2) {
                 words.add(word.substring(1));
             }
@@ -251,14 +255,71 @@ public class VoskActivity extends AppCompatActivity
     boolean hasWord(Set<String> words, String... options) {
 
         for (String option : options) {
-            if (words.contains(option)) return true;
+            if (words.contains(normalizeArabic(option))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    boolean hasPhrase(String text, String... phrases) {
+
+        String padded = " " + normalizeArabic(text) + " ";
+
+        for (String phrase : phrases) {
+
+            String p = " " + normalizeArabic(phrase) + " ";
+
+            if (padded.contains(p)) return true;
         }
 
         return false;
     }
 
     // =====================================
-    // تحويل الكلام إلى رقم
+    // استخراج الرقم المفرد
+    // =====================================
+
+    int getUnit(Set<String> words) {
+
+        if (hasWord(words,
+                "واحد", "واحده", "واحدا", "وحده")) return 1;
+
+        if (hasWord(words,
+                "اثنين", "ثنين", "اثنان",
+                "اثنتين", "ثنتين", "اثنتان")) return 2;
+
+        if (hasWord(words,
+                "ثلاثه", "ثلاث", "ثلاته",
+                "تلاته", "تلات")) return 3;
+
+        if (hasWord(words,
+                "اربعه", "اربع", "اربعة")) return 4;
+
+        if (hasWord(words,
+                "خمسه", "خمس", "حمس", "حمسه")) return 5;
+
+        if (hasWord(words,
+                "سته", "ست", "سته")) return 6;
+
+        if (hasWord(words,
+                "سبعه", "سبع")) return 7;
+
+        if (hasWord(words,
+                "ثمانيه", "ثمان", "ثمن")) return 8;
+
+        if (hasWord(words,
+                "تسعه", "تسع")) return 9;
+
+        if (hasWord(words,
+                "صفر", "زيرو")) return 0;
+
+        return -1;
+    }
+
+    // =====================================
+    // تحويل الكلام إلى رقم أو أمر
     // =====================================
 
     String parseNumbersOnly(String original) {
@@ -270,32 +331,38 @@ public class VoskActivity extends AppCompatActivity
         String s = normalizeArabic(original);
         Set<String> words = getWords(s);
 
-        // الأوامر
+        // أوامر التخطي
         if (hasWord(words,
-                "مافي", "مافيش", "مابش", "مفيش",
-                "فاضي", "فارغ", "صفر", "تخطي")) {
-
-            if (hasWord(words, "تخطي")) return "SKIP";
-
-            if (hasWord(words, "مافي", "مافيش",
-                    "مابش", "مفيش", "فاضي", "فارغ")) {
-                return "SKIP";
-            }
+                "تخطي", "تجاوز", "فاضي", "فارغ",
+                "مافي", "مافيش", "مابش", "مفيش")) {
+            return "SKIP";
         }
 
-        if (hasWord(words, "رجوع", "ارجع", "السابق")) {
+        if (hasPhrase(s,
+                "ما في", "ما فيش", "ما بش",
+                "ما يوجد", "مافي شيء")) {
+            return "SKIP";
+        }
+
+        // الرجوع
+        if (hasWord(words,
+                "رجوع", "ارجع", "السابق")) {
             return "BACK";
         }
 
-        if (hasWord(words, "كرر", "عيد", "اعد")) {
+        // إعادة الصنف
+        if (hasWord(words,
+                "كرر", "عيد", "اعد", "اعاده")) {
             return "REPEAT";
         }
 
-        if (hasWord(words, "انهاء", "خلاص", "انتهينا")) {
+        // إنهاء الجرد
+        if (hasWord(words,
+                "انهاء", "خلاص", "انتهينا", "انهي")) {
             return "END";
         }
 
-        // الأرقام المكتوبة مباشرة
+        // الأرقام المكتوبة
         Matcher digitMatcher = Pattern.compile("\\d+").matcher(s);
 
         String digit = null;
@@ -311,99 +378,132 @@ public class VoskActivity extends AppCompatActivity
                 if (value >= 0 && value <= 100) {
                     return String.valueOf(value);
                 }
+
             } catch (Exception ignored) {}
         }
 
-        // الكسور
-        if (hasPhrase(s, "واحد ونص", "واحد ونصف",
-                "واحد ونصه")) return "1.5";
+        // الكسور والنصف
+        if (hasPhrase(s,
+                "واحد ونص", "واحد ونصف")) return "1.5";
 
-        if (hasPhrase(s, "اثنين ونص", "ثنين ونص",
+        if (hasPhrase(s,
+                "اثنين ونص", "ثنين ونص",
                 "اثنان ونصف")) return "2.5";
 
-        if (hasPhrase(s, "ثلاثة ونص", "ثلاثه ونص",
+        if (hasPhrase(s,
+                "ثلاثة ونص", "ثلاثه ونص",
                 "ثلاث ونص")) return "3.5";
 
-        if (hasPhrase(s, "اربعة ونص", "اربعه ونص",
+        if (hasPhrase(s,
+                "اربعة ونص", "اربعه ونص",
                 "اربع ونص")) return "4.5";
 
-        if (hasPhrase(s, "خمسة ونص", "خمسه ونص",
+        if (hasPhrase(s,
+                "خمسة ونص", "خمسه ونص",
                 "خمس ونص")) return "5.5";
 
-        if (hasPhrase(s, "ستة ونص", "سته ونص",
+        if (hasPhrase(s,
+                "ستة ونص", "سته ونص",
                 "ست ونص")) return "6.5";
 
-        if (hasPhrase(s, "سبعة ونص", "سبعه ونص",
+        if (hasPhrase(s,
+                "سبعة ونص", "سبعه ونص",
                 "سبع ونص")) return "7.5";
 
-        if (hasPhrase(s, "ثمانية ونص", "ثمانيه ونص",
+        if (hasPhrase(s,
+                "ثمانية ونص", "ثمانيه ونص",
                 "ثمان ونص")) return "8.5";
 
-        if (hasPhrase(s, "تسعة ونص", "تسعه ونص",
+        if (hasPhrase(s,
+                "تسعة ونص", "تسعه ونص",
                 "تسع ونص")) return "9.5";
 
-        // 100
-        if (hasWord(words, "مئة", "مائه", "ميه",
-                "مية", "مئه")) {
+        // المئة
+        if (hasWord(words,
+                "مئة", "مائه", "ميه", "مية", "مئه")) {
             return "100";
         }
 
-        // 11 إلى 19
-        if (hasPhrase(s, "احد عشر", "احدعشر",
+        // 11
+        if (hasPhrase(s,
+                "احد عشر", "احدعشر",
                 "احدعش", "حدعش", "حدعشر",
                 "حداشر", "احداشر")) return "11";
 
-        if (hasPhrase(s, "اثنا عشر", "اثني عشر",
-                "اثناعشر", "اثنعشر", "اثنعش",
-                "اثناش", "اثنيش")) return "12";
+        // 12
+        if (hasPhrase(s,
+                "اثنا عشر", "اثني عشر",
+                "اثناعشر", "اثنعشر",
+                "اثنعش", "اثناش", "اثنيش")) return "12";
 
-        if (hasPhrase(s, "ثلاثة عشر", "ثلاثه عشر",
+        // 13
+        if (hasPhrase(s,
+                "ثلاثة عشر", "ثلاثه عشر",
                 "ثلاثطعش", "ثلاثتاعش",
                 "ثلتعش", "تلتعش", "ثلاثتعش")) return "13";
 
-        if (hasPhrase(s, "اربعة عشر", "اربعه عشر",
+        // 14
+        if (hasPhrase(s,
+                "اربعة عشر", "اربعه عشر",
                 "اربعتعشر", "اربعتعش",
                 "اربعتاعش")) return "14";
 
-        if (hasPhrase(s, "خمسة عشر", "خمسه عشر",
+        // 15
+        if (hasPhrase(s,
+                "خمسة عشر", "خمسه عشر",
                 "خمستعشر", "خمستعش",
                 "خمسطعش", "خمستاعش")) return "15";
 
-        if (hasPhrase(s, "ستة عشر", "سته عشر",
+        // 16
+        if (hasPhrase(s,
+                "ستة عشر", "سته عشر",
                 "ستعشر", "ستعش", "ستطعش")) return "16";
 
-        if (hasPhrase(s, "سبعة عشر", "سبعه عشر",
+        // 17
+        if (hasPhrase(s,
+                "سبعة عشر", "سبعه عشر",
                 "سبعتعشر", "سبعتعش",
                 "سبعطعش")) return "17";
 
-        if (hasPhrase(s, "ثمانية عشر", "ثمانيه عشر",
+        // 18
+        if (hasPhrase(s,
+                "ثمانية عشر", "ثمانيه عشر",
                 "ثمانتعش", "ثمانتاعش",
                 "ثمانطعش")) return "18";
 
-        if (hasPhrase(s, "تسعة عشر", "تسعه عشر",
+        // 19
+        if (hasPhrase(s,
+                "تسعة عشر", "تسعه عشر",
                 "تسعتعش", "تسعطعش")) return "19";
 
         // العشرات
         int tens = -1;
 
-        if (hasWord(words, "عشرين", "عشرون",
-                "اشرين", "واشرين")) tens = 20;
-
-        else if (hasWord(words, "ثلاثين", "ثلاثون",
-                "ثلاتين", "تلاتين")) tens = 30;
-
-        else if (hasWord(words, "اربعين", "أربعين",
-                "اربعون")) tens = 40;
-
-        else if (hasWord(words, "خمسين", "خمسون")) tens = 50;
-
-        else if (hasWord(words, "ستين", "ستون")) tens = 60;
-
-        else if (hasWord(words, "سبعين", "سبعون")) tens = 70;
-
-        else if (hasWord(words, "ثمانين", "ثمانون")) tens = 80;
-
-        else if (hasWord(words, "تسعين", "تسعون")) tens = 90;
+        if (hasWord(words,
+                "عشرين", "عشرون", "اشرين")) {
+            tens = 20;
+        } else if (hasWord(words,
+                "ثلاثين", "ثلاثون", "ثلاتين", "تلاتين")) {
+            tens = 30;
+        } else if (hasWord(words,
+                "اربعين", "اربعون")) {
+            tens = 40;
+        } else if (hasWord(words,
+                "خمسين", "خمسون")) {
+            tens = 50;
+        } else if (hasWord(words,
+                "ستين", "ستون")) {
+            tens = 60;
+        } else if (hasWord(words,
+                "سبعين", "سبعون")) {
+            tens = 70;
+        } else if (hasWord(words,
+                "ثمانين", "ثمانون")) {
+            tens = 80;
+        } else if (hasWord(words,
+                "تسعين", "تسعون")) {
+            tens = 90;
+        }
 
         if (tens != -1) {
 
@@ -416,9 +516,11 @@ public class VoskActivity extends AppCompatActivity
             return String.valueOf(tens);
         }
 
-        // العشرة
-        if (hasWord(words, "عشرة", "عشره",
-                "عشر", "عشره")) return "10";
+        // الرقم عشرة
+        if (hasWord(words,
+                "عشرة", "عشره", "عشر")) {
+            return "10";
+        }
 
         // الأرقام المفردة
         int unit = getUnit(words);
@@ -428,51 +530,6 @@ public class VoskActivity extends AppCompatActivity
         }
 
         return null;
-    }
-
-    boolean hasPhrase(String text, String... phrases) {
-
-        String padded = " " + text + " ";
-
-        for (String phrase : phrases) {
-
-            String p = " " + normalizeArabic(phrase) + " ";
-
-            if (padded.contains(p)) return true;
-        }
-
-        return false;
-    }
-
-    int getUnit(Set<String> words) {
-
-        if (hasWord(words, "واحد", "واحده", "واحدا",
-                "وحده", "واحده")) return 1;
-
-        if (hasWord(words, "اثنين", "ثنين", "اثنان",
-                "اثنتين", "ثنتين", "اثنين")) return 2;
-
-        if (hasWord(words, "ثلاثه", "ثلاث", "ثلاته",
-                "تلاته", "تلات")) return 3;
-
-        if (hasWord(words, "اربعه", "اربع",
-                "اربعة")) return 4;
-
-        if (hasWord(words, "خمسه", "خمس",
-                "حمس", "حمسه", "حمص")) return 5;
-
-        if (hasWord(words, "سته", "ست",
-                "سته")) return 6;
-
-        if (hasWord(words, "سبعه", "سبع")) return 7;
-
-        if (hasWord(words, "ثمانيه", "ثمان")) return 8;
-
-        if (hasWord(words, "تسعه", "تسع")) return 9;
-
-        if (hasWord(words, "صفر", "زيرو")) return 0;
-
-        return -1;
     }
 
     // =====================================
@@ -493,7 +550,9 @@ public class VoskActivity extends AppCompatActivity
         File folder = getModelFolder();
 
         if (!folder.exists()) {
-            resultText.setText("استعد نموذج Vosk من الملفات أولاً.");
+            resultText.setText(
+                    "استعد نموذج Vosk من الملفات أولاً."
+            );
             return;
         }
 
@@ -547,12 +606,18 @@ public class VoskActivity extends AppCompatActivity
                 1
         );
 
-        Toast.makeText(this,
+        Toast.makeText(
+                this,
                 "اسمح باستخدام الميكروفون ثم أعد المحاولة",
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG
+        ).show();
 
         return false;
     }
+
+    // =====================================
+    // حفظ واستعادة الكميات
+    // =====================================
 
     void loadSaved() {
 
@@ -585,7 +650,7 @@ public class VoskActivity extends AppCompatActivity
     }
 
     // =====================================
-    // النطق والانتقال بين الأصناف
+    // النطق والانتقال
     // =====================================
 
     void speakStart() {
@@ -662,17 +727,19 @@ public class VoskActivity extends AppCompatActivity
 
         try {
             tts.stop();
+
             tts.speak(
                     text,
                     TextToSpeech.QUEUE_FLUSH,
                     null,
                     id
             );
+
         } catch (Exception ignored) {}
     }
 
     // =====================================
-    // تشغيل الاستماع دون قواعد مقيدة
+    // تشغيل الاستماع
     // =====================================
 
     void startListeningSession() {
@@ -688,7 +755,6 @@ public class VoskActivity extends AppCompatActivity
 
         try {
 
-            // بدون GRAMMAR حتى لا نقيد الكلمات التي يسمعها النموذج
             recognizer = new Recognizer(model, 16000.0f);
 
             speechService = new SpeechService(
@@ -701,7 +767,8 @@ public class VoskActivity extends AppCompatActivity
             listening = true;
 
             resultText.setText(
-                    "يستمع الآن...\nانطق الكمية بوضوح.\n" +
+                    "يستمع الآن...\n" +
+                    "انطق الكمية بوضوح.\n" +
                     "إذا لم يسمعك اضغط إعادة الاستماع."
             );
 
@@ -717,32 +784,57 @@ public class VoskActivity extends AppCompatActivity
         }
     }
 
+    // =====================================
+    // إعادة الاستماع
+    // =====================================
+
     void retryListening() {
 
         if (testMode) {
 
             if (testAttemptHandled) {
-                beginTestAttempt();
-            } else {
-                beginTestAttempt();
+
+                // حذف نتيجة المحاولة السابقة حتى لا تتكرر
+                if (!testResults.isEmpty()) {
+                    testResults.remove(testResults.size() - 1);
+                }
+
+                if (!testCorrect.isEmpty()) {
+                    testCorrect.remove(testCorrect.size() - 1);
+                }
             }
+
+            pendingText = "";
+            testAttemptHandled = false;
+
+            beginTestAttempt();
 
             return;
         }
 
         if (!voiceRunning) {
-            Toast.makeText(this,
+
+            Toast.makeText(
+                    this,
                     "ابدأ الجرد أولاً",
-                    Toast.LENGTH_SHORT).show();
+                    Toast.LENGTH_SHORT
+            ).show();
+
             return;
         }
 
         if (advanceLock || itemHandled) return;
 
+        pendingText = "";
+
         resultText.setText("نعيد الاستماع الآن...");
 
         startListeningSession();
     }
+
+    // =====================================
+    // إيقاف محرك الصوت
+    // =====================================
 
     void destroyRecognizer() {
 
@@ -752,16 +844,20 @@ public class VoskActivity extends AppCompatActivity
         }
 
         if (speechService != null) {
+
             try {
                 speechService.stop();
             } catch (Exception ignored) {}
+
             speechService = null;
         }
 
         if (recognizer != null) {
+
             try {
                 recognizer.close();
             } catch (Exception ignored) {}
+
             recognizer = null;
         }
 
@@ -801,9 +897,12 @@ public class VoskActivity extends AppCompatActivity
 
         testMode = true;
         testIndex = 0;
+
         testResults.clear();
         testCorrect.clear();
+
         testAttemptHandled = false;
+        pendingText = "";
 
         testNextBtn.setEnabled(false);
         retryListenBtn.setEnabled(false);
@@ -811,15 +910,24 @@ public class VoskActivity extends AppCompatActivity
         File folder = getModelFolder();
 
         if (!folder.exists()) {
+
             testMode = false;
-            resultText.setText("الموديل غير موجود. استعده أولاً.");
+
+            resultText.setText(
+                    "الموديل غير موجود. استعده أولاً."
+            );
+
             return;
         }
 
         if (model != null) {
+
             beginTestAttempt();
+
         } else {
+
             resultText.setText("جاري تجهيز نموذج الصوت...");
+
             new InitTask().execute(folder.getAbsolutePath());
         }
     }
@@ -836,6 +944,7 @@ public class VoskActivity extends AppCompatActivity
         destroyRecognizer();
 
         testAttemptHandled = false;
+        pendingText = "";
 
         int expected = testNumbers[testIndex];
 
@@ -870,9 +979,10 @@ public class VoskActivity extends AppCompatActivity
             testTimeoutRunnable = () -> {
 
                 if (testMode && !testAttemptHandled) {
+
                     recordTestAttempt(
                             pendingText,
-                            null,
+                            parseNumbersOnly(pendingText),
                             "انتهت مهلة الاستماع"
                     );
                 }
@@ -900,11 +1010,13 @@ public class VoskActivity extends AppCompatActivity
         testAttemptHandled = true;
 
         if (testTimeoutRunnable != null) {
+
             handler.removeCallbacks(testTimeoutRunnable);
             testTimeoutRunnable = null;
         }
 
-        long duration = System.currentTimeMillis() - testStartTime;
+        long duration =
+                System.currentTimeMillis() - testStartTime;
 
         int expected = testNumbers[testIndex];
 
@@ -971,8 +1083,11 @@ public class VoskActivity extends AppCompatActivity
         testIndex++;
 
         if (testIndex >= testNumbers.length) {
+
             finishVoiceTest();
+
         } else {
+
             beginTestAttempt();
         }
     }
@@ -997,6 +1112,7 @@ public class VoskActivity extends AppCompatActivity
         StringBuilder report = new StringBuilder();
 
         report.append("انتهى اختبار الصوت\n");
+
         report.append("عدد المحاولات: ")
                 .append(total).append("/30\n");
 
@@ -1015,9 +1131,11 @@ public class VoskActivity extends AppCompatActivity
         itemText.setText("نتيجة اختبار دقة الصوت");
         resultText.setText(report.toString());
 
-        Toast.makeText(this,
+        Toast.makeText(
+                this,
                 "انتهى الاختبار",
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG
+        ).show();
     }
 
     void stopVoiceTest() {
@@ -1032,7 +1150,7 @@ public class VoskActivity extends AppCompatActivity
     }
 
     // =====================================
-    // نتائج Vosk
+    // نتائج التعرف الصوتي
     // =====================================
 
     @Override
@@ -1051,6 +1169,7 @@ public class VoskActivity extends AppCompatActivity
             if (testMode) {
 
                 if (!testAttemptHandled) {
+
                     resultText.setText(
                             "النص الذي يسمعه Vosk:\n" + text +
                             "\n\nواصل نطق الرقم..."
@@ -1072,13 +1191,11 @@ public class VoskActivity extends AppCompatActivity
 
     @Override
     public void onResult(String hyp) {
-
         processFinalText(hyp);
     }
 
     @Override
     public void onFinalResult(String hyp) {
-
         processFinalText(hyp);
     }
 
@@ -1108,6 +1225,8 @@ public class VoskActivity extends AppCompatActivity
             String detected = parseNumbersOnly(text);
 
             if (detected == null) {
+
+                destroyRecognizer();
 
                 resultText.setText(
                         "سمعت: " + text +
@@ -1194,7 +1313,10 @@ public class VoskActivity extends AppCompatActivity
                 "\nالصنف: " + items.get(index)
         );
 
-        setListenerFor("CONFIRM", this::moveNextAfterSave);
+        setListenerFor(
+                "CONFIRM",
+                this::moveNextAfterSave
+        );
 
         speak(detected + " تم", "CONFIRM");
     }
@@ -1228,7 +1350,7 @@ public class VoskActivity extends AppCompatActivity
     }
 
     // =====================================
-    // مهلة الاستماع والأخطاء
+    // أخطاء ومهلة الاستماع
     // =====================================
 
     @Override
@@ -1238,7 +1360,7 @@ public class VoskActivity extends AppCompatActivity
 
             recordTestAttempt(
                     pendingText,
-                    null,
+                    parseNumbersOnly(pendingText),
                     "خطأ في التعرف الصوتي"
             );
 
@@ -1247,7 +1369,7 @@ public class VoskActivity extends AppCompatActivity
 
         if (!voiceRunning || advanceLock || itemHandled) return;
 
-        listening = false;
+        destroyRecognizer();
 
         resultText.setText(
                 "حدث خطأ في الاستماع.\nاضغط إعادة الاستماع."
@@ -1263,7 +1385,7 @@ public class VoskActivity extends AppCompatActivity
 
             recordTestAttempt(
                     pendingText,
-                    null,
+                    parseNumbersOnly(pendingText),
                     "انتهت مهلة الاستماع"
             );
 
@@ -1272,7 +1394,7 @@ public class VoskActivity extends AppCompatActivity
 
         if (!voiceRunning || advanceLock || itemHandled) return;
 
-        listening = false;
+        destroyRecognizer();
 
         resultText.setText(
                 "لم أسمع كمية واضحة.\n" +
@@ -1283,7 +1405,7 @@ public class VoskActivity extends AppCompatActivity
     }
 
     // =====================================
-    // تحميل الموديل
+    // تحميل نموذج Vosk
     // =====================================
 
     class InitTask extends AsyncTask<String, Void, Model> {
@@ -1308,21 +1430,27 @@ public class VoskActivity extends AppCompatActivity
                 testMode = false;
                 voiceRunning = false;
 
+                retryListenBtn.setEnabled(false);
+                testNextBtn.setEnabled(false);
+
                 return;
             }
 
             model = loadedModel;
 
             if (testMode) {
+
                 beginTestAttempt();
+
             } else if (voiceRunning) {
+
                 speakStart();
             }
         }
     }
 
     // =====================================
-    // استعادة الموديل من ZIP
+    // استعادة النموذج من ZIP
     // =====================================
 
     @Override
@@ -1366,7 +1494,6 @@ public class VoskActivity extends AppCompatActivity
 
                     String name = entry.getName();
 
-                    // إزالة مجلد النموذج الخارجي من مسار ZIP
                     if (name.contains("/")) {
                         name = name.substring(name.indexOf("/") + 1);
                     }
@@ -1399,9 +1526,11 @@ public class VoskActivity extends AppCompatActivity
                 zin.close();
 
                 runOnUiThread(() -> {
+
                     resultText.setText(
                             "تمت استعادة النموذج. يمكنك بدء الاختبار."
                     );
+
                     speak("تمت استعادة النموذج", "DONE");
                 });
 
@@ -1418,7 +1547,7 @@ public class VoskActivity extends AppCompatActivity
     }
 
     // =====================================
-    // تحميل الموديل من الإنترنت
+    // تحميل النموذج من الإنترنت
     // =====================================
 
     class DownloadTask extends AsyncTask<String, Integer, Boolean> {
@@ -1438,6 +1567,9 @@ public class VoskActivity extends AppCompatActivity
 
                 java.net.URLConnection connection =
                         new URL(urls[0]).openConnection();
+
+                connection.setConnectTimeout(30000);
+                connection.setReadTimeout(60000);
 
                 int total = connection.getContentLength();
 
@@ -1633,15 +1765,20 @@ public class VoskActivity extends AppCompatActivity
 
             doc.finishPage(page);
 
-            File downloads = Environment.getExternalStoragePublicDirectory(
-                    Environment.DIRECTORY_DOWNLOADS
-            );
+            File downloads =
+                    Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DOWNLOADS
+                    );
 
             if (!downloads.exists()) downloads.mkdirs();
 
-            File file = new File(downloads, "جرد_صدام.pdf");
+            File file = new File(
+                    downloads,
+                    "جرد_صدام.pdf"
+            );
 
-            FileOutputStream output = new FileOutputStream(file);
+            FileOutputStream output =
+                    new FileOutputStream(file);
 
             doc.writeTo(output);
 
@@ -1676,6 +1813,7 @@ public class VoskActivity extends AppCompatActivity
         stopAutoVoice();
 
         if (tts != null) {
+
             try {
                 tts.stop();
                 tts.shutdown();
@@ -1683,6 +1821,7 @@ public class VoskActivity extends AppCompatActivity
         }
 
         if (model != null) {
+
             try {
                 model.close();
             } catch (Exception ignored) {}
