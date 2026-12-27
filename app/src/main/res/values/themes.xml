@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.VoskDemo" parent="Theme.AppCompat.Light.DarkActionBar">
-        <item name="colorPrimary">#6200EE</item>
-        <item name="colorPrimaryDark">#3700B3</item>
-        <item name="colorAccent">#03DAC5</item>
+    <style name="Theme.Zamzam" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#142B4A</item>
+        <item name="colorPrimaryDark">#0D1B2A</item>
+        <item name="colorAccent">#D6A84F</item>
+        <item name="android:statusBarColor">#0D1B2A</item>
+        <item name="android:navigationBarColor">#0D1B2A</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="ZamzamHomeCard">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">112dp</item>
+        <item name="android:layout_columnWeight">1</item>
+        <item name="android:layout_margin">7dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">#FFFFFF</item>
+        <item name="android:elevation">3dp</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:textColor">#142B4A</item>
     </style>
 </resources>
