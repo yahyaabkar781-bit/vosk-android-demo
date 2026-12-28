@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="#F3F7FA" android:padding="12dp"
+    android:layoutDirection="rtl">
+    <TextView android:id="@+id/stock_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="تسجيل المتوفر" android:textColor="#123B52" android:textSize="22sp"
+        android:textStyle="bold" android:gravity="center" android:padding="12dp"/>
+    <TextView android:id="@+id/stock_counter" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="عدد الأصناف" android:textColor="#536777" android:gravity="center" android:padding="4dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <Button android:id="@+id/stock_sweet" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="🧁 الحلويات"/>
+        <Button android:id="@+id/stock_ice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="🍨 الآيسكريم"/>
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/stock_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+    </ScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <Button android:id="@+id/stock_home" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="رجوع"/>
+        <Button android:id="@+id/stock_clear" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="تصفير القسم"/>
+        <Button android:id="@+id/stock_save" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="حفظ الكشف"/>
+    </LinearLayout>
+</LinearLayout>
